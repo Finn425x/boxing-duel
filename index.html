@@ -1089,6 +1089,10 @@
   <script src="data.js"></script>
 <script src="save.js"></script>
 <script src="audio.js"></script>
+<script src="render.js"></script>
+<script src="combat.js"></script>
+<script src="ai.js"></script>
+<script src="mobile.js"></script>
 <script>
     (function () {
       'use strict';
@@ -6038,6 +6042,9 @@
 if (window.applyAudio) window.applyAudio({ sfx, bumpHype });
 if (window.applyGameData) window.applyGameData({ RARITIES, GLOVES_DATA, STYLES, DIFFICULTIES });
 if (window.initSave) window.initSave({ playerProfile, sfx, refresh: refreshCoinsUI });
+if (window.applyRender) window.applyRender({ ctx, canvas, game, STYLE_FX, crowd, GLOVES_DATA, RARITIES, getEquippedGlove, bumpHype, getHawkStage, isChronosZeroCost, getJabCost, getHeavyCost, size: () => ({ W, H }), setLayers: (b, v) => { bgCache = b; vigCache = v; }, override: (r) => { ({ addPopup, addParticles, shake, showBanner, addImpact, buildStaticLayers, drawArena, drawBoxer, drawEffects, updateHudDots, syncCombatHud } = r); layersDirty = true; } });
+if (window.applyCombat) window.applyCombat({ game, sfx, STYLES, STYLE_FX, DIFFICULTIES, playerProfile, GUARD_RAISE_TIME, GUARD_RELEASE_TIME, JAB_LOCKOUT_TIME, GRAY_REGEN_DELAY, GRAY_REGEN_RATE, addPopup: (...a) => addPopup(...a), addParticles: (...a) => addParticles(...a), shake: (...a) => shake(...a), showBanner: (...a) => showBanner(...a), addImpact: (...a) => addImpact(...a), updateHudDots: () => updateHudDots(), refreshCoinsUI: () => refreshCoinsUI(), showResultModal: (...a) => showResultModal(...a), size: () => ({ W, H }), getDiff: () => selectedDiff, override: (r) => { ({ addHawkFrenzy, applyVirtualDamage, canAct, checkKnockdown, getHawkStage, getHeavyCost, getJabCost, isChronosZeroCost, releaseHeavyCharge, resetRoundEntity, resolveHit, setWantsBlock, shatterGrayHp, spendStamina, startAttack, startDodge, startPhantomSway, startSubSkill, startUltimate, triggerPerfectDodge, triggerUltCutscene, updateCutscene, updateFighter } = r); } });
+if (window.applyAi) window.applyAi({ game, DIFFICULTIES, getDiff: () => selectedDiff, canAct: (...a) => canAct(...a), startUltimate: (...a) => startUltimate(...a), startSubSkill: (...a) => startSubSkill(...a), startAttack: (...a) => startAttack(...a), startDodge: (...a) => startDodge(...a), startPhantomSway: (...a) => startPhantomSway(...a), setWantsBlock: (...a) => setWantsBlock(...a), getHeavyCost: (...a) => getHeavyCost(...a), isChronosZeroCost: (...a) => isChronosZeroCost(...a), override: (r) => { ({ updateAi } = r); } });
         try {
           renderStyleGrid();
           refreshCoinsUI();

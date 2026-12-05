@@ -6,6 +6,84 @@
 (function () {
   'use strict';
 
+
+  /* ---- iPhone 風格音量條 ---- */
+  function mountVolumeSlider(sfx) {
+    var tries = 0;
+    function findBtn() {
+      return document.getElementById('btnMuteLobby') || document.getElementById('btnMute');
+    }
+    function build(btn) {
+      if (document.getElementById('sfxVolumeBar')) return;
+      var bar = document.createElement('div');
+      bar.id = 'sfxVolumeBar';
+      bar.style.cssText = 'position:relative; display:inline-block; vertical-align:middle; width:120px; height:34px;' +
+        'margin-left:8px; border-radius:17px; overflow:hidden; cursor:pointer; user-select:none; -webkit-user-select:none;' +
+        'touch-action:none; background:rgba(255,255,255,0.18); border:1px solid rgba(255,255,255,0.28);' +
+        '-webkit-backdrop-filter:blur(14px) saturate(160%); backdrop-filter:blur(14px) saturate(160%);' +
+        'box-shadow:0 2px 10px rgba(0,0,0,0.25);';
+      var fill = document.createElement('div');
+      fill.style.cssText = 'position:absolute; left:0; top:0; bottom:0; width:100%; background:rgba(255,255,255,0.85);';
+      var label = document.createElement('div');
+      label.style.cssText = 'position:absolute; inset:0; display:flex; align-items:center; justify-content:space-between;' +
+        'padding:0 12px; font:600 13px/1 -apple-system,BlinkMacSystemFont,sans-serif; color:#fff;' +
+        'mix-blend-mode:difference; pointer-events:none;';
+      var icon = document.createElement('span');
+      var pct = document.createElement('span');
+      label.appendChild(icon);
+      label.appendChild(pct);
+      bar.appendChild(fill);
+      bar.appendChild(label);
+      btn.insertAdjacentElement('afterend', bar);
+
+      sfx.syncVolumeUI = function () {
+        var p = Math.round(sfx.volume * 100);
+        var shown = sfx.muted ? 0 : p;
+        fill.style.width = shown + '%';
+        pct.textContent = shown + '%';
+        icon.textContent = shown === 0 ? '🔇' : shown < 50 ? '🔉' : '🔊';
+        var b1 = document.getElementById('btnMute');
+        var b2 = document.getElementById('btnMuteLobby');
+        if (b1) b1.textContent = sfx.muted ? '🔇' : '🔊';
+        if (b2) b2.textContent = sfx.muted ? '🔇 音效關' : '🔊 音效開';
+      };
+
+      var dragging = false;
+      function setFromEvent(e) {
+        var r = bar.getBoundingClientRect();
+        var v = (e.clientX - r.left) / r.width;
+        v = Math.max(0, Math.min(1, v));
+        v = Math.round(v * 100) / 100;
+        sfx.setVolume(v);
+      }
+      bar.addEventListener('pointerdown', function (e) {
+        dragging = true;
+        try { bar.setPointerCapture(e.pointerId); } catch (_) {}
+        try { sfx.init(); } catch (_) {}
+        setFromEvent(e);
+        e.preventDefault();
+      });
+      bar.addEventListener('pointermove', function (e) {
+        if (dragging) { setFromEvent(e); e.preventDefault(); }
+      });
+      function end() {
+        if (!dragging) return;
+        dragging = false;
+        try { sfx.click(); } catch (_) {}
+      }
+      bar.addEventListener('pointerup', end);
+      bar.addEventListener('pointercancel', end);
+      sfx.syncVolumeUI();
+    }
+    function tryMount() {
+      var btn = findBtn();
+      if (btn) { build(btn); return; }
+      if (++tries < 40) setTimeout(tryMount, 250);
+    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', tryMount);
+    else tryMount();
+  }
+
   window.applyAudio = function (deps) {
     var sfx = deps && deps.sfx;
     if (!sfx) return;
@@ -22,7 +100,7 @@
                 comp.threshold.value = -16;
                 comp.ratio.value = 6;
                 this.master = this.ctx.createGain();
-                this.master.gain.value = this.muted ? 0 : 0.85;
+                this.master.gain.value = this.muted ? 0 : 0.85 * this.volume;
                 this.master.connect(comp);
                 comp.connect(this.ctx.destination);
                 const len = Math.floor(this.ctx.sampleRate * 2);
@@ -36,10 +114,30 @@
           } catch (_) {}
         },
 
+        /* ---- 全局音量倍率 (0.0 ~ 1.0) ---- */
+        applyGain() {
+          if (!this.master) return;
+          const g = this.muted ? 0 : 0.85 * this.volume;
+          try { this.master.gain.setTargetAtTime(g, this.ctx.currentTime, 0.015); }
+          catch (_) { this.master.gain.value = g; }
+        },
+
+        setVolume(v) {
+          v = Number(v);
+          if (!isFinite(v)) v = 1;
+          this.volume = Math.max(0, Math.min(1, v));
+          this.muted = this.volume === 0;
+          this.applyGain();
+          if (this.muted) this.chargeStop();
+          if (this.syncVolumeUI) this.syncVolumeUI();
+        },
+
         setMuted(m) {
-          this.muted = m;
-          if (this.master) this.master.gain.value = m ? 0 : 0.85;
-          if (m) this.chargeStop();
+          this.muted = !!m;
+          if (!this.muted && this.volume === 0) this.volume = 1;
+          this.applyGain();
+          if (this.muted) this.chargeStop();
+          if (this.syncVolumeUI) this.syncVolumeUI();
         },
 
         /* ---- building blocks ---- */
@@ -400,5 +498,8 @@
           this.crowdNodes = null;
         }
     });
+
+    if (typeof sfx.volume !== 'number') sfx.volume = 1;
+    mountVolumeSlider(sfx);
   };
 })();

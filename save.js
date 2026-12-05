@@ -21,7 +21,8 @@ window.initSave = function (game) {
       c: profile.coins,
       u: profile.unlockedGloves,
       e: profile.equippedGloveId,
-      m: sfx.muted ? 1 : 0
+      m: sfx.muted ? 1 : 0,
+      v: Math.round((typeof sfx.volume === 'number' ? sfx.volume : 1) * 100)
     }));
     return 'UBD1.' + body + '.' + hash(body);
   }
@@ -33,6 +34,8 @@ window.initSave = function (game) {
       var d = JSON.parse(atob(p[1]));
       if (!Number.isInteger(d.c) || d.c < 0 || !Array.isArray(d.u)) return null;
       if (!d.u.every(function (id) { return typeof id === 'string' && /^\w+$/.test(id); })) return null;
+      if (d.v === undefined) d.v = 100;
+      if (!Number.isInteger(d.v) || d.v < 0 || d.v > 100) return null;
       return d;
     } catch (_) { return null; }
   }
@@ -48,7 +51,9 @@ window.initSave = function (game) {
     profile.unlockedGloves = d.u.slice();
     if (profile.unlockedGloves.indexOf('classic_red') < 0) profile.unlockedGloves.unshift('classic_red');
     profile.equippedGloveId = profile.unlockedGloves.indexOf(d.e) >= 0 ? d.e : 'classic_red';
+    sfx.setVolume(d.v / 100);
     sfx.setMuted(!!d.m);
+    if (sfx.syncVolumeUI) sfx.syncVolumeUI();
     updateScreen();
   }
 

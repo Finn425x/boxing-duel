@@ -793,8 +793,8 @@
 
       function arenaGeom() {
         return {
-          topW: Math.min(W * 0.68, 640),
-          botW: Math.min(W * 1.15, 1180),
+          topW: Math.min(W * 0.68, Math.max(640, H * 1.25)),
+          botW: Math.min(W * 1.15, Math.max(1180, H * 2.3)),
           matTopY: H * 0.42,
           matBotY: H * 0.88,
           postH: H * 0.16
