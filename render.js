@@ -83,40 +83,180 @@
         ctx.shadowColor = sid === 'hawk' ? '#dc2626' : stCol;
 
         if (sid === 'hitman') {
-          const whipSteps = Math.min(7, Math.floor(prog * 9) + 1);
-          for (let i = 0; i < whipSteps; i++) {
-            const side = i % 2 === 0 ? -1 : 1;
-            const yOff = (i - 3) * 26;
-            const localP = Math.min(1, Math.max(0, prog * 8 - i * 0.85));
-            ctx.save();
-            ctx.strokeStyle = i === 6 ? '#fef08a' : (i % 2 === 0 ? '#e879f9' : '#9333ea');
-            ctx.lineWidth = i === 6 ? 12 : 7;
+          const T = t;
+          const R = rBase;
+          const PI2 = Math.PI * 2;
+          const scythePath = (sz) => {
             ctx.beginPath();
-            ctx.moveTo(side * rBase * 1.35, yOff - 45);
-            ctx.quadraticCurveTo(
-              -side * rBase * 0.25,
-              yOff + 35,
-              -side * rBase * (1.25 * localP),
-              yOff - 20 * localP
-            );
+            ctx.moveTo(0, -sz * 1.25);
+            ctx.quadraticCurveTo(sz * 1.15, -sz * 1.35, sz * 1.05, -sz * 0.2);
+            ctx.quadraticCurveTo(sz * 0.62, -sz * 0.9, 0, -sz * 0.98);
+            ctx.closePath();
+          };
+          const drawScythe = (sz, alpha, glow) => {
+            ctx.save();
+            ctx.globalAlpha = alpha;
+            ctx.shadowColor = glow;
+            ctx.shadowBlur = 36;
+            ctx.strokeStyle = '#6b21a8';
+            ctx.lineWidth = Math.max(4, sz * 0.07);
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(0, -sz * 1.2);
+            ctx.lineTo(0, sz * 1.1);
+            ctx.stroke();
+            const bg = ctx.createLinearGradient(-sz * 0.2, -sz * 1.35, sz * 1.1, -sz * 0.2);
+            bg.addColorStop(0, '#a855f7');
+            bg.addColorStop(0.6, '#e879f9');
+            bg.addColorStop(1, '#fbbf24');
+            ctx.fillStyle = bg;
+            scythePath(sz);
+            ctx.fill();
+            ctx.strokeStyle = '#fef3c7';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+            ctx.restore();
+          };
+          const jag = (x0, y0, x1, y1, seed, amp, n) => {
+            const dx = x1 - x0, dy = y1 - y0;
+            const len = Math.hypot(dx, dy) || 1;
+            const nx = -dy / len, ny = dx / len;
+            ctx.beginPath();
+            ctx.moveTo(x0, y0);
+            for (let k = 1; k < n; k++) {
+              const u = k / n;
+              const o = Math.sin(k * 12.9898 + seed * 4.1) * amp;
+              ctx.lineTo(x0 + dx * u + nx * o, y0 + dy * u + ny * o);
+            }
+            ctx.lineTo(x1, y1);
+            ctx.stroke();
+          };
+
+          // 暗紫冥界領域 + 旋轉符文環
+          ctx.save();
+          const dom = ctx.createRadialGradient(0, 0, R * 0.2, 0, 0, Math.max(W, H) * 0.8);
+          dom.addColorStop(0, 'rgba(126, 34, 206, 0.35)');
+          dom.addColorStop(0.5, 'rgba(59, 7, 100, 0.55)');
+          dom.addColorStop(1, 'rgba(8, 0, 20, 0.80)');
+          ctx.fillStyle = dom;
+          ctx.fillRect(-cx, -cy, W, H);
+          ctx.rotate(T * 0.5);
+          ctx.setLineDash([16, 10]);
+          ctx.strokeStyle = 'rgba(192, 132, 252, 0.55)';
+          ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.arc(0, 0, R * 1.45, 0, PI2); ctx.stroke();
+          ctx.rotate(-T * 1.1);
+          ctx.strokeStyle = 'rgba(251, 191, 36, 0.4)';
+          ctx.beginPath(); ctx.arc(0, 0, R * 1.12, 0, PI2); ctx.stroke();
+          ctx.restore();
+
+          // 背景巨大發光紫金死神鐮刀虛影
+          ctx.save();
+          ctx.translate(0, -R * 0.1);
+          ctx.rotate(-0.25 + Math.sin(T * 2) * 0.03);
+          drawScythe(R * 1.7, Math.min(0.42, prog * 1.3), '#a855f7');
+          ctx.restore();
+
+          // 上升靈魂火光
+          ctx.save();
+          ctx.globalCompositeOperation = 'lighter';
+          for (let k = 0; k < 16; k++) {
+            const ph = (T * 0.45 + k * 0.137) % 1;
+            const px = (((k * 53) % 100) / 100 - 0.5) * W * 0.95;
+            const py = H * 0.5 - ph * H * 1.0;
+            const rr = (5 + (k % 4) * 2.5) * (0.8 + 0.2 * Math.sin(T * 18 + k));
+            const al = Math.sin(ph * Math.PI) * 0.85;
+            const gold = k % 3 === 0;
+            const sg = ctx.createRadialGradient(px, py, 0, px, py, rr * 2.4);
+            sg.addColorStop(0, gold ? `rgba(253,230,138,${al})` : `rgba(216,180,254,${al})`);
+            sg.addColorStop(1, gold ? 'rgba(251,191,36,0)' : 'rgba(147,51,234,0)');
+            ctx.fillStyle = sg;
+            ctx.beginPath();
+            ctx.ellipse(px, py, rr * 1.2, rr * 2.4, 0, 0, PI2);
+            ctx.fill();
+          }
+          ctx.restore();
+
+          // 前段：6 道紫電鐮光交錯撕裂
+          for (let i = 0; i < 6; i++) {
+            const lt = (T - i * 0.19) / 0.26;
+            if (lt < 0 || lt > 1) continue;
+            const ang = (i % 2 === 0 ? -1 : 1) * (0.45 + i * 0.2);
+            const L = Math.max(W, H) * 0.62;
+            const grow = Math.min(1, lt * 4);
+            const fade = 1 - lt;
+            const x0 = -Math.cos(ang) * L, y0 = -Math.sin(ang) * L;
+            const x1 = x0 + (Math.cos(ang) * L * 2) * grow, y1 = y0 + (Math.sin(ang) * L * 2) * grow;
+            ctx.save();
+            ctx.globalAlpha = Math.max(0, fade);
+            ctx.lineCap = 'round';
+            [['rgba(147,51,234,0.55)', 16], ['#e879f9', 7], ['#ffffff', 2.5]].forEach(([col, lw]) => {
+              ctx.strokeStyle = col;
+              ctx.lineWidth = lw * (0.6 + fade * 0.6);
+              jag(x0, y0, x1, y1, i + 1, 18 * fade + 4, 14);
+            });
+            ctx.strokeStyle = '#c084fc';
+            ctx.lineWidth = 9 * fade;
+            ctx.beginPath();
+            ctx.arc(0, 0, R * (1.0 + i * 0.04), ang - 0.7, ang - 0.7 + 1.4 * grow);
             ctx.stroke();
             ctx.restore();
           }
 
-          const scytheAngle = -Math.PI * 0.75 + prog * Math.PI * 1.5;
-          ctx.strokeStyle = '#c084fc';
-          ctx.lineWidth = 10;
-          ctx.beginPath();
-          ctx.arc(0, 0, rBase * 1.15, scytheAngle - 0.85, scytheAngle + 0.85);
-          ctx.stroke();
+          // 後段：巨型死神鐮刀從天而降重劈
+          const FALL0 = 0.92, HIT_T = 1.32;
+          if (T >= FALL0) {
+            const fp = Math.min(1, (T - FALL0) / (HIT_T - FALL0));
+            const ease = fp * fp;
+            const sy = -H * 0.85 * (1 - ease);
+            const afterHit = T >= HIT_T ? Math.min(1, (T - HIT_T) / 0.43) : 0;
+            if (T < HIT_T) {
+              const tg = ctx.createLinearGradient(0, -cy, 0, sy);
+              tg.addColorStop(0, 'rgba(168,85,247,0)');
+              tg.addColorStop(1, 'rgba(192,132,252,0.55)');
+              ctx.fillStyle = tg;
+              ctx.fillRect(-R * 0.18, -cy, R * 0.36, sy + cy);
+            }
+            ctx.save();
+            ctx.translate(0, sy);
+            ctx.rotate(-0.12 + fp * 0.12);
+            drawScythe(R * 2.1, 1 - afterHit * 0.7, '#fbbf24');
+            ctx.restore();
+          }
 
-          if (prog >= 0.72) {
-            const finP = (prog - 0.72) / 0.28;
-            ctx.strokeStyle = '#ffffff';
-            ctx.lineWidth = 14 * (1 - finP * 0.5);
+          // 重劈瞬間：全螢幕白閃 + 十字裂痕 + 衝擊環
+          if (T >= HIT_T) {
+            const it = (T - HIT_T) / 0.43;
+            const flashA = Math.max(0, 1 - it * 2.6) * 0.95;
+            if (flashA > 0) {
+              ctx.fillStyle = `rgba(255,255,255,${flashA.toFixed(3)})`;
+              ctx.fillRect(-cx, -cy, W, H);
+            }
+            const grow = Math.min(1, it * 5);
+            const ca = Math.max(0, 1 - Math.max(0, it - 0.4) / 0.6);
+            const L = Math.max(W, H);
+            ctx.save();
+            ctx.globalAlpha = ca;
+            ctx.lineCap = 'round';
+            ctx.shadowColor = '#c084fc';
+            ctx.shadowBlur = 24;
+            [[0, 1], [Math.PI / 2, 2], [Math.PI / 4, 3], [-Math.PI / 4, 4]].forEach(([ag, sd], idx) => {
+              const reach = L * (idx < 2 ? 0.75 : 0.45) * grow;
+              [[-1, 0], [1, 0]].forEach(([dir]) => {
+                ctx.strokeStyle = '#ffffff';
+                ctx.lineWidth = idx < 2 ? 5 : 3;
+                jag(0, 0, Math.cos(ag) * reach * dir, Math.sin(ag) * reach * dir, sd + dir, 16, 16);
+                ctx.strokeStyle = 'rgba(232,121,249,0.8)';
+                ctx.lineWidth = idx < 2 ? 2 : 1.5;
+                jag(0, 0, Math.cos(ag) * reach * dir, Math.sin(ag) * reach * dir, sd + 9 + dir, 22, 16);
+              });
+            });
+            ctx.strokeStyle = '#fef3c7';
+            ctx.lineWidth = 8 * (1 - it * 0.7);
             ctx.beginPath();
-            ctx.arc(0, 0, rBase * (0.3 + finP * 1.25), 0, Math.PI * 2);
+            ctx.arc(0, 0, R * (0.3 + Math.min(1, it * 1.6) * 1.6), 0, PI2);
             ctx.stroke();
+            ctx.restore();
           }
 
           ctx.save();
@@ -124,10 +264,11 @@
           ctx.textAlign = 'center';
           ctx.strokeStyle = '#04060c';
           ctx.lineWidth = 5;
-          const whipText = prog >= 0.76 ? '💀 REAPER GUILLOTINE!' : `⚡ ${Math.min(7, cs.hitCount + 1)} WHIP STRIKES!`;
-          ctx.strokeText(whipText, 0, rBase * 1.08);
+          const reaperText = T >= HIT_T ? '💀 REAPER GUILLOTINE!'
+            : (T >= FALL0 ? '💀 DEATH DESCENDS...' : `☠ ${Math.min(6, Math.floor(T / 0.19) + 1)} REAPER SLASH!`);
+          ctx.strokeText(reaperText, 0, R * 1.08);
           ctx.fillStyle = '#e879f9';
-          ctx.fillText(whipText, 0, rBase * 1.08);
+          ctx.fillText(reaperText, 0, R * 1.08);
           ctx.restore();
         } else if (sid === 'slugger') {
           const expand = Math.min(1.65, 0.2 + prog * 1.75);
@@ -353,7 +494,7 @@
         ctx.lineWidth = 6;
         const title = cs.isChronosBarrage
           ? '⏳ 時停奧義・無限高速連打！'
-          : (cs.isHitmanExec ? '⚡💀 死神冥界・千手鞭影處決！' : `🔥 ${cs.att.style.name}・終極奧義！`);
+          : (cs.isHitmanExec ? '💀🔥 冥界審判・死神降臨處決！' : `🔥 ${cs.att.style.name}・終極奧義！`);
         ctx.strokeText(title, W * 0.5, H * 0.23);
         ctx.fillStyle = sid === 'hawk' ? '#fca5a5' : '#fef08a';
         ctx.fillText(title, W * 0.5, H * 0.23);
@@ -2311,6 +2452,41 @@
             }
             ctx.restore();
           }
+        }
+
+        // 重砲蓄力：四周漸暗（出拳或被打斷立即恢復）
+        let chargeRatio = 0;
+        [game.player, game.ai].forEach((sf) => {
+          if (sf && sf.style.canChargeHeavy && sf.isChargingHeavy && sf.state === 'windup') {
+            chargeRatio = Math.max(chargeRatio, Math.min(1, sf.heavyChargeRatio || 0));
+          }
+        });
+        if (chargeRatio > 0) {
+          ctx.save();
+          const cg = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.3, W / 2, H / 2, Math.hypot(W, H) * 0.58);
+          cg.addColorStop(0, 'rgba(0,0,0,0)');
+          cg.addColorStop(1, `rgba(0,0,0,${(0.28 * chargeRatio).toFixed(3)})`);
+          ctx.fillStyle = cg;
+          ctx.fillRect(0, 0, W, H);
+          ctx.restore();
+        }
+
+        // 狂鷹階段：持續性邊緣紅光（一階段鮮紅 / 二階段暗血紅，微呼吸）
+        let hawkStage = 0;
+        [game.player, game.ai].forEach((hf) => {
+          if (hf && hf.style.id === 'hawk') hawkStage = Math.max(hawkStage, getHawkStage(hf));
+        });
+        if (hawkStage >= 1) {
+          const pulse = 0.5 + 0.5 * Math.sin(game.time * (hawkStage === 2 ? 3.2 : 2.4));
+          const rgb = hawkStage === 2 ? '120,0,12' : '255,36,44';
+          const a0 = hawkStage === 2 ? 0.36 + 0.1 * pulse : 0.26 + 0.08 * pulse;
+          ctx.save();
+          const eg = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.34, W / 2, H / 2, Math.hypot(W, H) * 0.56);
+          eg.addColorStop(0, `rgba(${rgb},0)`);
+          eg.addColorStop(1, `rgba(${rgb},${a0.toFixed(3)})`);
+          ctx.fillStyle = eg;
+          ctx.fillRect(0, 0, W, H);
+          ctx.restore();
         }
       }
 

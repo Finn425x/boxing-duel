@@ -25,23 +25,23 @@ window.GAME_DATA = {
   STYLES: {
     hitman: {
       id: 'hitman', icon: '⚡', name: '殺手', en: 'Hitman',
-      tag: '長臂鞭刺', color: '#a855f7', shorts: '#3b0764',
-      maxHp: 100, maxShield: 60, jabCost: 12, heavyCost: 22, stamRegen: 27, dodgeCd: 0.50,
-      jabWindup: 0.23, heavyWindup: 0.54,
-      jabDmg: 8.5, heavyDmg: 13.5, ultDmg: 48,
-      jabPermRatio: 0.34, counterPermRatio: 0.58, grayShatter: 0.55, ultGrayRatio: 0.44,
-      subName: '死神無影鞭刺', subDesc: '造成傷害充能；狂甩 5 連高速紫電鞭刺（貫穿格檔削盾 -11 並鎖閃 0.65s），第 5 擊重鞭造成 10.5 傷害並粉碎 55% 虛血',
-      passiveDesc: '刺拳耗體僅 12、重拳 13.5，體力回復 27/s，閃避冷卻 0.50s，大招為「死神冥界・千手鞭影處決」'
+      tag: '冥界鐮影・收割', color: '#a855f7', shorts: '#3b0764',
+      maxHp: 96, maxShield: 52, jabCost: 10, heavyCost: 22, stamRegen: 29, dodgeCd: 0.42,
+      jabWindup: 0.19, heavyWindup: 0.48,
+      jabDmg: 9.5, heavyDmg: 15.5, ultDmg: 50,
+      jabPermRatio: 0.34, counterPermRatio: 0.58, grayShatter: 0.30, ultGrayRatio: 0.44,
+      subName: '死神鐮影・魂魄收割', subDesc: '造成傷害與閃避皆可累積能量；施放 0.6s 抗刺拳姿態（可壓制次拳，但會被重拳打斷），揮出 3 道鐮氣（前兩斬各 5 傷並鎖閃 0.45s，第 3 斬重鐮 10 傷並 65% 粉碎虛血，無吸血），格檔時小幅削盾、破盾暈眩 1.0s',
+      passiveDesc: '純技術型刺客：刺拳 0.19s 前搖耗體僅 10，閃避冷卻 0.42s，大招「冥界審判・死神降臨處決」(50 傷)，對手生命低於 30% 時處決暴擊 +12% 並粉碎全部虛血。無任何被動加成（無吸血）'
     },
     slugger: {
       id: 'slugger', icon: '💥', name: '重砲', en: 'Slugger',
       tag: '1.1秒長按蓄力', color: '#ef4444', shorts: '#450a0a',
       maxHp: 112, maxShield: 50, jabCost: 16, heavyCost: 26, stamRegen: 25, dodgeCd: 0.64,
       jabWindup: 0.24, heavyWindup: 0.50, canChargeHeavy: true,
-      jabDmg: 9.5, heavyDmg: 16, ultDmg: 52,
+      jabDmg: 9.5, heavyDmg: 15, heavyMaxDmg: 27, ultDmg: 52,
       jabPermRatio: 0.42, counterPermRatio: 0.68, grayShatter: 1.00, ultGrayRatio: 0.40,
       subName: '碎甲核爆轟擊', subDesc: '重擊與受擊充能；霸體轟出重砲並 100% 粉碎對手虛血',
-      passiveDesc: '重拳可長按蓄力最多 1.1s（傷害 16→28，完美閃避後瞬間即可蓄力），閃避冷卻 0.64s'
+      passiveDesc: '重拳可長按蓄力最多 1.1s（傷害 15→27，完美閃避後瞬間即可蓄力），閃避冷卻 0.64s'
     },
     counter: {
       id: 'counter', icon: '🎯', name: '反擊', en: 'Counter',
@@ -56,12 +56,12 @@ window.GAME_DATA = {
     hawk: {
       id: 'hawk', icon: '🦅', name: '狂鷹', en: 'Hawk',
       tag: '狂熱進化・幻影閃避', color: '#dc2626', shorts: '#450a0a',
-      maxHp: 104, maxShield: 42, jabCost: 18, heavyCost: 30, stamRegen: 23, dodgeCd: 0.42,
+      maxHp: 104, maxShield: 42, jabCost: 18, heavyCost: 30, stamRegen: 18, dodgeCd: 0.42,
       jabWindup: 0.36, heavyWindup: 0.74,
       jabDmg: 9.0, heavyDmg: 16.0, ultDmg: 48,
       jabPermRatio: 0.38, counterPermRatio: 0.65, grayShatter: 0.70, ultGrayRatio: 0.42,
-      subName: '幻影', subDesc: '反擊與閃避充能；開啟後 10 秒內禁用格檔，按防禦鍵改為上半身極限後仰閃避前方全方位攻擊，時機精準必判完美閃避！',
-      passiveDesc: '初始出拳極慢(0.36s/0.74s)，隨打出 COUNTER 累積紅色狂熱條：40% 進入一階段(攻速1.35x/回血2x/耗體-25%)，80% 進入二階段全面強化！'
+      subName: '幻影', subDesc: '反擊與閃避充能；開啟後 5 秒內進入後仰狀態：受擊瞬間自動後仰閃避（每 1.2s 一次），按防禦鍵可主動極限後仰（判定窗口加長），時機精準必判完美閃避！',
+      passiveDesc: '初始出拳極慢(0.36s/0.74s)，隨打出 COUNTER 累積紅色狂熱條（體力回復偏慢）：55% 進入一階段(攻速1.35x/回血2x/耗體-25%)，85% 進入二階段(攻速1.55x/耗體-35%)；非反擊命中僅得少量怒氣，怒氣衰減快！'
     },
     ghost: {
       id: 'ghost', icon: '👻', name: '幽靈', en: 'Ghost',

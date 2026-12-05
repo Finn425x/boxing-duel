@@ -180,6 +180,9 @@
   '.mb-fx{position:absolute;inset:0;border-radius:inherit;overflow:hidden;pointer-events:none;z-index:0;--mb-c1:#f59e0b;--mb-c2:#fde047;--mb-ws:24px;--mb-wd:2.4s;--mb-ta:mbTexY;--mb-td:3s;--mb-tex:none}',
   '.mb-fill{position:absolute;left:0;right:0;bottom:0;height:0;transition:height .14s linear;pointer-events:none}',
   '.mb-fill::after{content:"";position:absolute;inset:0;background:linear-gradient(to top,var(--mb-c1) 0%,var(--mb-c2) 100%);-webkit-mask-image:linear-gradient(to top,rgba(0,0,0,.85),rgba(0,0,0,.2));mask-image:linear-gradient(to top,rgba(0,0,0,.85),rgba(0,0,0,.2));box-shadow:inset 0 0 12px 1px var(--mb-c2)}',
+  '.mb-burst{position:absolute;inset:0;opacity:0;pointer-events:none;z-index:2;mix-blend-mode:screen;background:radial-gradient(circle at 50% 60%,#fff 0,var(--mb-c2) 40%,transparent 75%)}',
+  '.mb-flash .mb-burst{animation:mbBurst .75s ease-out 1}',
+  '@keyframes mbBurst{0%{opacity:0;transform:scale(.6)}12%{opacity:.95;transform:scale(1)}100%{opacity:0;transform:scale(1.25)}}',
   '.mb-fill::before{content:"";position:absolute;left:0;right:0;top:0;height:1.5px;z-index:1;background:var(--mb-c2);box-shadow:0 0 6px 1px var(--mb-c2),0 -1px 10px var(--mb-c2);transition:opacity .2s}',
   '.mb-empty .mb-fill::before,.mb-ready .mb-fill::before{opacity:0}',
   '.mb-ult .mb-fill::after{filter:saturate(1.35) brightness(1.15)}',
@@ -191,7 +194,7 @@
   'html.mb-on .mb-pct{font-size:9px;top:1px;right:3px}',
   '@keyframes mbTexY{to{background-position:0 -48px}}',
   '@keyframes mbTexX{to{background-position:60px 0}}',
-  '@keyframes mbSheen{0%{left:-70%;opacity:0}20%{opacity:.7}100%{left:120%;opacity:0}}',
+  '@keyframes mbSheen{0%{left:-70%;opacity:0}20%{opacity:.95}100%{left:120%;opacity:0}}',
   '@keyframes mbRing{0%{box-shadow:inset 0 0 0 0 transparent}35%{box-shadow:inset 0 0 14px 2px var(--mb-c2)}100%{box-shadow:inset 0 0 0 1.5px var(--mb-c2),inset 0 0 8px rgba(255,255,255,.16)}}'
   ].join('\n');
   var st2 = document.createElement('style'); st2.textContent = fxCss; document.head.appendChild(st2);
@@ -203,7 +206,7 @@
     chronos:  { c1:'#d97706', c2:'#fde047', ws:30, wd:3.0, ta:'mbTexX', td:2.2, tex:'repeating-linear-gradient(90deg,rgba(255,255,255,.3) 0 2px,transparent 2px 9px)' },
     slugger:  { c1:'#dc2626', c2:'#fb923c', ws:14, wd:.9,  ta:'mbTexY', td:.9,  tex:'radial-gradient(circle at 50% 100%,rgba(255,240,150,.6) 0 3px,transparent 4px) 0 0/12px 14px' },
     counter:  { c1:'#1d4ed8', c2:'#67e8f9', ws:20, wd:1.1, ta:'mbTexX', td:.7,  tex:'repeating-linear-gradient(115deg,transparent 0 6px,rgba(255,255,255,.5) 6px 7px,transparent 7px 14px)' },
-    hitman:   { c1:'#7f1d1d', c2:'#f43f5e', ws:22, wd:1.8, ta:'mbTexX', td:1.8, tex:'linear-gradient(105deg,transparent 40%,rgba(255,255,255,.6) 50%,transparent 60%) 0 0/60px 100%' },
+    hitman:   { c1:'#9333ea', c2:'#a855f7', ws:22, wd:1.8, ta:'mbTexX', td:1.8, tex:'linear-gradient(105deg,transparent 40%,rgba(255,255,255,.6) 50%,transparent 60%) 0 0/60px 100%' },
     hawk:     { c1:'#047857', c2:'#5eead4', ws:18, wd:.8,  ta:'mbTexX', td:.8,  tex:'repeating-linear-gradient(100deg,transparent 0 10px,rgba(255,255,255,.4) 10px 12px,transparent 12px 28px)' },
     ironfist: { c1:'#92400e', c2:'#fcd34d', ws:34, wd:4.0, ta:'none',   td:1,   tex:'repeating-linear-gradient(0deg,rgba(255,255,255,.22) 0 1px,rgba(0,0,0,.18) 1px 3px)' },
     handslow: { c1:'#475569', c2:'#bae6fd', ws:28, wd:2.2, ta:'mbTexX', td:2.4, tex:'linear-gradient(90deg,transparent,rgba(255,255,255,.5),transparent) 0 0/40px 100%' },
@@ -214,7 +217,8 @@
     var fx = document.createElement('i'); fx.className = 'mb-fx' + (isUlt ? ' mb-ult' : '');
     var fill = document.createElement('i'); fill.className = 'mb-fill';
     var sheen = document.createElement('i'); sheen.className = 'mb-sheen';
-    fx.appendChild(fill); fx.appendChild(sheen);
+    var burst = document.createElement('i'); burst.className = 'mb-burst';
+    fx.appendChild(fill); fx.appendChild(sheen); fx.appendChild(burst);
     var pct = document.createElement('b'); pct.className = 'mb-pct'; pct.textContent = '0%';
     btn.insertBefore(fx, btn.firstChild); btn.appendChild(pct);
     return { btn: btn, fx: fx, fill: fill, pct: pct, last: -1, ready: false, ft: 0 };
@@ -230,11 +234,20 @@
     });
     return out;
   }
+  function mixHex(hex, k) {
+    var h = String(hex).replace('#', ''); if (h.length === 3) h = h.replace(/./g, '$&$&');
+    var n = parseInt(h, 16); if (isNaN(n)) return '#f59e0b';
+    function c(v) { return ('0' + Math.max(0, Math.min(255, Math.round(v * k))).toString(16)).slice(-2); }
+    return '#' + c((n >> 16) & 255) + c((n >> 8) & 255) + c(n & 255);
+  }
   function styleFx(m, id, sd) {
     var f = FX[id];
     if (!f) { var c = (sd && sd.color) || '#f59e0b'; f = { c1: c, c2: '#ffffff', ws: 24, wd: 2.4, ta: 'mbTexY', td: 3, tex: DOTS }; }
     var s = m.fx.style;
-    s.setProperty('--mb-c1', f.c1); s.setProperty('--mb-c2', f.c2);
+    /* 依流派主色 (STYLES[id].color) 自動換色 */
+    var c2 = (sd && sd.color) ? sd.color : f.c2;
+    var c1 = (sd && sd.color) ? mixHex(sd.color, 0.55) : f.c1;
+    s.setProperty('--mb-c1', c1); s.setProperty('--mb-c2', c2);
     s.setProperty('--mb-ws', f.ws + 'px'); s.setProperty('--mb-wd', f.wd + 's');
     s.setProperty('--mb-ta', f.ta); s.setProperty('--mb-td', f.td + 's'); s.setProperty('--mb-tex', f.tex);
   }

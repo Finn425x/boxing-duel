@@ -24,8 +24,8 @@
 
       function getHawkStage(f) {
         if (!f || f.style.id !== 'hawk') return 0;
-        if (f.hawkFrenzy >= 80) return 2;
-        if (f.hawkFrenzy >= 40) return 1;
+        if (f.hawkFrenzy >= 85) return 2;
+        if (f.hawkFrenzy >= 55) return 1;
         return 0;
       }
 
@@ -33,7 +33,7 @@
         if (!f || f.style.id !== 'hawk' || amount <= 0) return;
         const prevStage = getHawkStage(f);
         f.hawkFrenzy = Math.min(100, f.hawkFrenzy + amount);
-        f.hawkDecayDelay = 3.0;
+        f.hawkDecayDelay = 1.5;
         const newStage = getHawkStage(f);
         if (newStage > prevStage) {
           const py = f.isPlayer ? H_() * 0.52 : H_() * 0.32;
@@ -41,7 +41,7 @@
           if (newStage === 1) {
             addPopup('🦅🔥 狂熱第一階段覺醒！(攻速 1.35x / 回血 2.0x / 耗體 -25%)', W_() * 0.5, py, '#f87171', 1.22);
           } else if (newStage === 2) {
-            addPopup('🦅🩸 狂熱第二階段完全解放！(攻速 1.72x / 回血 3.4x / 耗體 -45%)', W_() * 0.5, py, '#fef08a', 1.30);
+            addPopup('🦅🩸 狂熱第二階段完全解放！(攻速 1.55x / 回血 3.0x / 耗體 -35%)', W_() * 0.5, py, '#fef08a', 1.30);
           }
           addParticles(W_() * 0.5, py, '#dc2626', 24, 320);
         }
@@ -50,7 +50,7 @@
       function getJabCost(f) {
         if (isChronosZeroCost(f)) return 0;
         const stage = getHawkStage(f);
-        if (stage === 2) return Math.max(1, Math.round(f.style.jabCost * 0.55));
+        if (stage === 2) return Math.max(1, Math.round(f.style.jabCost * 0.65));
         if (stage === 1) return Math.max(1, Math.round(f.style.jabCost * 0.75));
         return f.style.jabCost;
       }
@@ -58,30 +58,47 @@
       function getHeavyCost(f) {
         if (isChronosZeroCost(f)) return 0;
         const stage = getHawkStage(f);
-        if (stage === 2) return Math.max(1, Math.round(f.style.heavyCost * 0.55));
+        if (stage === 2) return Math.max(1, Math.round(f.style.heavyCost * 0.65));
         if (stage === 1) return Math.max(1, Math.round(f.style.heavyCost * 0.75));
         return f.style.heavyCost;
+      }
+
+      function sfxCounterHit(sid) {
+        if (typeof sfx.counterHit === 'function') sfx.counterHit(sid); else sfx.counter();
+      }
+      function sfxStartCharge() {
+        if (typeof sfx.startCharge === 'function') sfx.startCharge(); else sfx.chargeStart();
+      }
+      function sfxStopCharge() {
+        if (typeof sfx.stopCharge === 'function') sfx.stopCharge(); else if (typeof sfx.chargeStop === 'function') sfx.chargeStop();
+      }
+
+      function forceExhaust(f) {
+        sfx.guardBreak();
+        if (f.isChargingHeavy) sfxStopCharge();
+        f.exhaustPending = false;
+        f.wantsBlock = false;
+        f.isBlocking = false;
+        f.blockRaiseTimer = 0;
+        f.blockReleaseTimer = 0;
+        f.isChargingHeavy = false;
+        f.isReleasingCharge = false;
+        f.state = 'stunned';
+        f.stunReason = 'exhausted';
+        f.stateDuration = 1.40;
+        f.stateTimer = 0;
+        f.zPunch = 0;
+        f.attackType = null;
+        const py = f.isPlayer ? H_() * 0.56 : H_() * 0.34;
+        addImpact(W_() * 0.5, py, '#f43f5e', 1.4, 'break');
+        addPopup('💥 力竭破防硬直 (1.4s)！', W_() * 0.5, py - 16, '#f43f5e', 1.25);
       }
 
       function spendStamina(f, amount) {
         if (amount <= 0) return true;
         f.stamina = Math.max(0, f.stamina - amount);
         if (f.stamina <= 0) {
-          sfx.guardBreak();
-          f.wantsBlock = false;
-          f.isBlocking = false;
-          f.blockRaiseTimer = 0;
-          f.blockReleaseTimer = 0;
-          f.isChargingHeavy = false;
-          f.isReleasingCharge = false;
-          f.state = 'stunned';
-          f.stunReason = 'exhausted';
-          f.stateDuration = 1.40;
-          f.stateTimer = 0;
-          f.zPunch = 0;
-          f.attackType = null;
-          const py = f.isPlayer ? H_() * 0.56 : H_() * 0.34;
-          addPopup('💦 氣力耗盡硬直 (1.4s)!', W_() * 0.5, py, '#38bdf8', 1.2);
+          forceExhaust(f);
           return false;
         }
         return true;
@@ -134,7 +151,7 @@
         f.state = 'sway';
         f.dodgeDir = 0;
         f.isPerfectDodge = false;
-        f.stateDuration = 0.34;
+        f.stateDuration = 0.42;
         f.stateTimer = 0;
         if (!spendStamina(f, 10)) return;
 
@@ -185,8 +202,8 @@
         f.bufferTimer = 0;
 
         const cost = type === 'jab' ? getJabCost(f) : getHeavyCost(f);
-        if (cost > 0 && f.stamina < cost) {
-          if (f.isPlayer) addPopup(`體力不足 (需 ${cost})`, W_() * 0.5, H_() * 0.56, '#38bdf8', 0.95);
+        if (cost > 0 && f.stamina <= 0) {
+          if (f.isPlayer) addPopup('體力耗盡!', W_() * 0.5, H_() * 0.56, '#38bdf8', 0.95);
           return;
         }
 
@@ -217,7 +234,7 @@
           f.nextHeavySide = -f.nextHeavySide;
           if (f.style.canChargeHeavy && isHold) {
             f.isChargingHeavy = true;
-            sfx.chargeStart();
+            sfxStartCharge();
             f.isReleasingCharge = false;
             f.isPdChargedHeavy = isPdHeavy;
             f.heavyChargeTime = isPdHeavy ? 0.25 : 0;
@@ -236,7 +253,7 @@
         }
 
         const hawkStage = getHawkStage(f);
-        const speedMult = hawkStage === 2 ? 1.72 : (hawkStage === 1 ? 1.35 : (f.frenzyTimer > 0 ? 1.22 : 1.0));
+        const speedMult = hawkStage === 2 ? 1.55 : (hawkStage === 1 ? 1.35 : (f.frenzyTimer > 0 ? 1.22 : 1.0));
         let windup = (type === 'jab' ? f.style.jabWindup : f.style.heavyWindup) / speedMult;
         if (isPdHeavy) {
           f.pdWindow = 0;
@@ -248,13 +265,21 @@
 
         f.stateDuration = windup;
         f.stateTimer = 0;
-        spendStamina(f, cost);
+        if (cost > 0 && f.stamina - cost <= 0) {
+          // 體力透支：強行揮拳，揮完後力竭硬直
+          f.stamina = 0;
+          f.exhaustPending = true;
+          if (f.isPlayer) addPopup('⚠ 體力透支出拳！', W_() * 0.5, H_() * 0.56, '#f59e0b', 1.0);
+        } else {
+          f.exhaustPending = false;
+          spendStamina(f, cost);
+        }
       }
 
       function releaseHeavyCharge(f) {
         if (!f || !f.isChargingHeavy) return;
         f.isChargingHeavy = false;
-        sfx.chargeStop();
+        sfxStopCharge();
         f.isReleasingCharge = true;
         if (f.isPdChargedHeavy) {
           f.heavyChargeRatio = Math.max(0.35, f.heavyChargeRatio);
@@ -301,7 +326,7 @@
         f.stateTimer = 0;
         if (!spendStamina(f, 14)) return;
 
-        if (f.style.id === 'counter' || f.style.id === 'handslow') {
+        if (f.style.id === 'counter' || f.style.id === 'handslow' || f.style.id === 'hitman') {
           f.subCharge = Math.min(100, f.subCharge + 14);
         } else if (f.style.id === 'hawk') {
           f.subCharge = Math.min(100, f.subCharge + 12);
@@ -333,7 +358,7 @@
 
         if (dodger.style.id === 'chronos') {
           dodger.subCharge = Math.min(100, dodger.subCharge + 50);
-        } else if (dodger.style.id === 'counter' || dodger.style.id === 'handslow') {
+        } else if (dodger.style.id === 'counter' || dodger.style.id === 'handslow' || dodger.style.id === 'hitman') {
           dodger.subCharge = Math.min(100, dodger.subCharge + 24);
         } else if (dodger.style.id === 'hawk') {
           dodger.subCharge = Math.min(100, dodger.subCharge + 18);
@@ -345,6 +370,7 @@
         attacker.wantsBlock = false;
         attacker.isBlocking = false;
         attacker.blockRaiseTimer = 0;
+        if (attacker.isChargingHeavy) sfxStopCharge();
         attacker.isChargingHeavy = false;
         attacker.isReleasingCharge = false;
         attacker.state = 'stunned';
@@ -396,12 +422,12 @@
         }
         if (sid === 'hawk') {
           sfx.perfectDodge();
-          f.phantomTimer = 10.0;
+          f.phantomTimer = 5.0;
           f.wantsBlock = false;
           f.isBlocking = false;
           f.blockRaiseTimer = 0;
           f.stamina = Math.min(100, f.stamina + 20);
-          addPopup('👻🦅 幻影開啟 (10s)！禁格檔・按防禦鍵極限後仰全向閃避！', W_() * 0.5, py, '#f43f5e', 1.22);
+          addPopup('👻🦅 幻影後仰 (5s)！自動後仰・按防禦鍵極限後仰閃避強化', W_() * 0.5, py, '#f43f5e', 1.22);
           addParticles(W_() * 0.5, H_() * 0.48, '#dc2626', 26, 320);
           return;
         }
@@ -420,11 +446,17 @@
           return;
         }
 
+        if (sid === 'hitman') {
+          f.reaperArmorTimer = 0.6; // 半霸體：可壓制刺拳，但會被重拳打斷
+          f.reaperHeal = 0;
+          addPopup('💀 死神鐮影・魂魄收割！抗刺拳姿態（怕重拳）', W_() * 0.5, py, '#c084fc', 1.28);
+          addParticles(W_() * 0.5, H_() * 0.48, '#a855f7', 22, 300);
+        }
         f.state = 'windup';
         f.attackType = 'sub';
         f.hasDealtHit = false;
         f.incomingSide = f.nextJabSide;
-        f.subHitsLeft = sid === 'hitman' ? 5 : (sid === 'wolf' ? 2 : 1);
+        f.subHitsLeft = sid === 'hitman' ? 3 : (sid === 'wolf' ? 2 : 1);
         f.stateDuration = sid === 'ghost' ? 0.11 : (sid === 'hitman' ? 0.10 : (sid === 'handslow' ? 0.13 : 0.20));
         f.stateTimer = 0;
       }
@@ -504,14 +536,16 @@
         // Counter Style Parry Execution
         if (def.parryTimer > 0 && def.timeStopTimer <= 0) {
           def.parryTimer = 0;
-          sfx.counter();
+          sfxCounterHit(def.style.id);
           sfx.heavy(0.75);
           addImpact(tx, ty, '#38bdf8', 1.6, 'cross');
           att.wantsBlock = false;
           att.isBlocking = false;
           att.blockRaiseTimer = 0;
+          if (att.isChargingHeavy) sfxStopCharge();
           att.isChargingHeavy = false;
           att.isReleasingCharge = false;
+          att.exhaustPending = false;
           att.dodgeLockTimer = 1.30;
           att.state = 'stunned';
           att.stunReason = 'parry';
@@ -532,9 +566,21 @@
           return;
         }
 
+        // Hawk 幻影：自動後仰（每 1.2s 一次）
+        if (def.phantomTimer > 0 && def.state === 'idle' && !(def.autoSwayCd > 0) && def.timeStopTimer <= 0
+          && !att.guaranteedUlt && !(att.attackType === 'sub' && att.style.id === 'ghost')) {
+          startPhantomSway(def);
+          if (def.state === 'sway') {
+            def.autoSwayCd = 1.2;
+            if (!def.isPerfectDodge) { def.isPerfectDodge = true; triggerPerfectDodge(def, att, true); }
+            addPopup('👻 自動後仰閃避！', tx, ty - 20, '#fb7185', 1.1);
+            return;
+          }
+        }
+
         // Dodge & Hawk Phantom Lean-Back Sway Evasion
         const isInvisibleGhostSub = att.attackType === 'sub' && att.style.id === 'ghost';
-        if (def.timeStopTimer <= 0 && (def.state === 'dodge' || def.state === 'sway') && def.stateTimer <= (def.state === 'sway' ? 0.32 : 0.23) && !isInvisibleGhostSub && !att.guaranteedUlt) {
+        if (def.timeStopTimer <= 0 && (def.state === 'dodge' || def.state === 'sway') && def.stateTimer <= (def.state === 'sway' ? 0.40 : 0.23) && !isInvisibleGhostSub && !att.guaranteedUlt) {
           if (def.state === 'sway' && !def.isPerfectDodge) {
             def.isPerfectDodge = true;
             triggerPerfectDodge(def, att, true);
@@ -549,8 +595,18 @@
         }
 
         let isCounter = false;
-        if (def.state === 'windup' && !def.guaranteedUlt && def.hyperArmorTimer <= 0 && def.timeStopTimer <= 0) {
+        if (def.state === 'windup' && !def.guaranteedUlt && def.hyperArmorTimer <= 0 && !(def.reaperArmorTimer > 0 && att.attackType !== 'heavy') && def.timeStopTimer <= 0) {
           isCounter = true;
+          if (def.isChargingHeavy) sfxStopCharge();
+          def.isChargingHeavy = false;
+          def.isReleasingCharge = false;
+          def.isPdChargedHeavy = false;
+          def.heavyChargeTime = 0;
+          def.heavyChargeRatio = 0;
+          def.exhaustPending = false;
+          sfxCounterHit(att.style.id);
+          addPopup('⚡ COUNTER!', tx, ty - 44, '#fbbf24', 1.3);
+          game.hitStop = Math.max(game.hitStop || 0, 0.06);
           def.state = 'hurt';
           def.stateDuration = def.attackType === 'ult' ? 0.45 : 0.26;
           def.stateTimer = 0;
@@ -606,42 +662,41 @@
           }
           if (sid === 'hitman') {
             const isFinalWhip = att.subHitsLeft === 1;
-            addImpact(tx, ty, '#c084fc', isFinalWhip ? 1.4 : 0.9, isFinalWhip ? 'heavy' : 'hit');
+            const sDmg = isFinalWhip ? 10 : 5;
+            addImpact(tx, ty, isFinalWhip ? '#fbbf24' : '#a855f7', isFinalWhip ? 1.6 : 1.0, isFinalWhip ? 'heavy' : 'hit');
             if (isFinalWhip) {
-              sfx.heavy(0.5);
-              shake(14, 0.2);
+              sfx.heavy(0.6);
+              shake(16, 0.22);
             } else {
               sfx.jab();
-              shake(6, 0.08);
+              shake(7, 0.09);
             }
-            def.dodgeLockTimer = Math.max(def.dodgeLockTimer, 0.65);
+            def.dodgeLockTimer = Math.max(def.dodgeLockTimer, isFinalWhip ? 0.40 : 0.45);
+            let dealt = 0;
             if (def.isBlocking && def.shield > 0) {
-              const sCut = isFinalWhip ? 18 : 11;
-              const chip = isFinalWhip ? 4 : 2;
+              const sCut = isFinalWhip ? 16 : 9;
+              const chip = isFinalWhip ? 5 : 2.5;
               def.shield = Math.max(0, def.shield - sCut);
               applyVirtualDamage(def, chip, 0.70);
-              addPopup(isFinalWhip ? '⚡💀 死神終結鞭貫穿削盾!' : '⚡ 紫電鞭刺貫穿削盾 -11!', tx, ty - 20, '#c084fc', isFinalWhip ? 1.15 : 1.0);
+              dealt = chip;
+              addPopup(isFinalWhip ? '💀 死神重鐮貫穿削盾!' : `⚡ 死神鐮氣貫穿削盾 -${sCut}!`, tx, ty - 20, '#c084fc', isFinalWhip ? 1.2 : 1.0);
               if (def.shield <= 0) {
                 sfx.guardBreak();
                 def.isBlocking = false;
                 def.wantsBlock = false;
                 def.state = 'stunned';
                 def.stunReason = 'guard_break';
-                def.stateDuration = 1.45;
+                def.stateDuration = 1.0;
                 def.stateTimer = 0;
-                addPopup('💥 鞭影破防暈眩！', tx, ty - 34, '#f43f5e', 1.28);
+                addPopup('💥 鐮影破防暈眩！', tx, ty - 34, '#f43f5e', 1.28);
               }
             } else {
-              const wDmg = isFinalWhip ? 10.5 : 5.5;
-              applyVirtualDamage(def, wDmg, isFinalWhip ? 0.62 : 0.42);
-              if (isFinalWhip) {
-                shatterGrayHp(def, 0.55, tx, ty);
-                addPopup(`⚡💀 死神終結右鞭 -${wDmg}！`, tx, ty - 24, '#e879f9', 1.24);
-              } else {
-                addPopup(`⚡ 無影鞭刺 -${wDmg}`, tx, ty - 20, '#c084fc', 1.05);
-              }
+              applyVirtualDamage(def, sDmg, isFinalWhip ? 0.55 : 0.40);
+              dealt = sDmg;
+              addPopup(isFinalWhip ? `💀 死神重鐮 -${sDmg}！` : `⚡ 死神鐮氣 -${sDmg}`, tx, ty - 22, isFinalWhip ? '#fbbf24' : '#c084fc', isFinalWhip ? 1.3 : 1.05);
             }
-            addParticles(tx, ty, '#a855f7', isFinalWhip ? 18 : 8, 260);
+            if (isFinalWhip) shatterGrayHp(def, 0.65, tx, ty);
+            addParticles(tx, ty, isFinalWhip ? '#fbbf24' : '#a855f7', isFinalWhip ? 22 : 9, 280);
             att.ult = Math.min(100, att.ult + (isFinalWhip ? 6 : 3.5));
             checkKnockdown();
             return;
@@ -690,7 +745,7 @@
         const isHeavy = att.attackType === 'heavy';
         let rawDmg = isHeavy ? att.style.heavyDmg : att.style.jabDmg;
         if (isHeavy && att.style.canChargeHeavy && att.heavyChargeRatio > 0) {
-          rawDmg = att.style.heavyDmg * (1 + att.heavyChargeRatio * 0.75);
+          rawDmg = att.style.heavyDmg + ((att.style.heavyMaxDmg || att.style.heavyDmg * 1.75) - att.style.heavyDmg) * att.heavyChargeRatio;
         }
         if (att.frenzyTimer > 0) rawDmg *= 1.12;
         if (isCounter) {
@@ -700,13 +755,13 @@
             addHawkFrenzy(att, isHeavy ? 34 : 24);
             const hStage = getHawkStage(att);
             if (hStage >= 1 && att.grayHp > 0) {
-              const healAmt = Math.min(att.grayHp, hStage === 2 ? 3 : 1.5);
+              const healAmt = Math.min(att.grayHp, hStage === 2 ? 2.5 : 1.5);
               att.grayHp -= healAmt;
               att.hp = Math.min(att.maxHp, att.hp + healAmt);
             }
           }
         } else if (att.style.id === 'hawk') {
-          addHawkFrenzy(att, 5);
+          addHawkFrenzy(att, 1.5);
         }
 
         let isStunPunish = false;
@@ -780,7 +835,7 @@
           shake(isCounter ? 11 : 4, 0.1);
         }
 
-        if (!isCounter && def.state !== 'stunned' && def.timeStopTimer <= 0 && def.hyperArmorTimer <= 0) {
+        if (!isCounter && def.state !== 'stunned' && def.timeStopTimer <= 0 && def.hyperArmorTimer <= 0 && !(def.reaperArmorTimer > 0 && att.attackType !== 'heavy')) {
           def.state = 'hurt';
           def.stateDuration = isHeavy ? 0.24 : 0.12;
           def.stateTimer = 0;
@@ -821,13 +876,16 @@
         def.dodgeLockTimer = 0;
         game.mode = 'cutscene';
         const isHitmanExec = att.style.id === 'hitman';
-        const totalDmg = isChronosBarrage ? 46 : att.style.ultDmg;
+        const baseUltDmg = isChronosBarrage ? 46 : (isHitmanExec ? 50 : att.style.ultDmg);
+        const isExecute = Boolean(isHitmanExec && def.hp / Math.max(1, def.maxHp) < 0.30);
+        const totalDmg = isExecute ? Math.round(baseUltDmg * 1.12) : baseUltDmg;
         game.cutscene = {
           att,
           def,
           styleId: att.style.id,
           isChronosBarrage,
           isHitmanExec,
+          isExecute,
           totalDmg,
           dealtSoFar: 0,
           barrageTimer: 0,
@@ -840,7 +898,8 @@
         if (isChronosBarrage) {
           addPopup('⏳ 時停奧義・高速連打啟動！(2.0s)', W_() * 0.5, H_() * 0.34, '#818cf8', 1.35);
         } else if (isHitmanExec) {
-          addPopup('⚡💀 死神冥界・千手鞭影處決！', W_() * 0.5, H_() * 0.34, '#c084fc', 1.35);
+          addPopup('💀🔥 冥界審判・死神降臨處決！', W_() * 0.5, H_() * 0.34, '#c084fc', 1.35);
+          if (isExecute) addPopup('☠ 死神斬殺線！處決暴擊 +12%', W_() * 0.5, H_() * 0.40, '#f43f5e', 1.3);
         }
         shake(20, 0.45);
       }
@@ -853,8 +912,8 @@
         if (cs.isHitmanExec) {
           if (cs.timer < 1.32) {
             cs.barrageTimer += dt;
-            const interval = 0.17;
-            while (cs.barrageTimer >= interval && cs.hitCount < 7) {
+            const interval = 0.19;
+            while (cs.barrageTimer >= interval && cs.hitCount < 6) {
               cs.barrageTimer -= interval;
               cs.hitCount += 1;
               sfx.barragePunch(cs.hitCount + 2);
@@ -878,9 +937,9 @@
             cs.def.hurtFlash = 0.32;
             sfx.heavy(0.95);
             sfx.guardBreak();
-            addImpact(W_() * 0.5, H_() * 0.45, '#e879f9', 2.2, 'heavy');
-            shake(28, 0.48);
-            addPopup(`⚡💀 死神斷頭台右鞭 -${remDmg} (總計 ${cs.totalDmg})!`, W_() * 0.5, H_() * 0.38, '#e879f9', 1.45);
+            addImpact(W_() * 0.5, H_() * 0.45, '#fbbf24', 2.4, 'heavy');
+            shake(38, 0.62);
+            addPopup(`${cs.isExecute ? '☠ 斬殺處決 ' : ''}💀 死神降臨重劈 -${remDmg} (總計 ${cs.totalDmg})!`, W_() * 0.5, H_() * 0.38, '#fbbf24', 1.45);
             addParticles(W_() * 0.5, H_() * 0.46, '#e879f9', 42, 460);
           }
         } else if (cs.isChronosBarrage) {
@@ -957,7 +1016,7 @@
               cs.def.grayRegenDelay = GRAY_REGEN_DELAY;
             }
             if (cs.isHitmanExec && cs.def.grayHp > 0) {
-              shatterGrayHp(cs.def, 0.50, W_() * 0.5, H_() * 0.42);
+              shatterGrayHp(cs.def, cs.isExecute ? 1.0 : 0.50, W_() * 0.5, H_() * 0.42);
             }
           }
           cs.att.state = 'idle';
@@ -1020,6 +1079,7 @@
         f.blockRaiseTimer = 0;
         f.blockReleaseTimer = 0;
         f.jabLockoutTimer = 0;
+        if (f.isChargingHeavy) sfxStopCharge();
         f.isChargingHeavy = false;
         f.isReleasingCharge = false;
         f.isPdChargedHeavy = false;
@@ -1035,6 +1095,9 @@
         f.hawkDecayDelay = 0;
         f.leanBackOffset = 0;
         f.hyperArmorTimer = 0;
+        f.reaperArmorTimer = 0;
+        f.exhaustPending = false;
+        f.autoSwayCd = 0;
         f.pdWindow = 0;
         f.pdStunTimer = 0;
         f.dodgeLockTimer = 0;
@@ -1083,14 +1146,16 @@
         }
         if (f.frenzyTimer > 0) f.frenzyTimer = Math.max(0, f.frenzyTimer - dt);
         if (f.phantomTimer > 0) f.phantomTimer = Math.max(0, f.phantomTimer - dt);
+        if (f.autoSwayCd > 0) f.autoSwayCd = Math.max(0, f.autoSwayCd - dt);
         if (f.style.id === 'hawk' && f.hawkFrenzy > 0) {
           if (f.hawkDecayDelay > 0) {
             f.hawkDecayDelay = Math.max(0, f.hawkDecayDelay - dt);
           } else {
-            f.hawkFrenzy = Math.max(0, f.hawkFrenzy - 2.2 * dt);
+            f.hawkFrenzy = Math.max(0, f.hawkFrenzy - 4.5 * dt);
           }
         }
         if (f.hyperArmorTimer > 0) f.hyperArmorTimer = Math.max(0, f.hyperArmorTimer - dt);
+        if (f.reaperArmorTimer > 0) f.reaperArmorTimer = Math.max(0, f.reaperArmorTimer - dt);
         if (f.pdWindow > 0) f.pdWindow = Math.max(0, f.pdWindow - dt);
         if (f.pdStunTimer > 0) f.pdStunTimer = Math.max(0, f.pdStunTimer - dt);
         if (f.dodgeLockTimer > 0) f.dodgeLockTimer = Math.max(0, f.dodgeLockTimer - dt);
@@ -1134,7 +1199,7 @@
 
         if ((f.state === 'idle' || f.state === 'recovery') && f.staminaRefillTimer <= 0) {
           const hStage = getHawkStage(f);
-          const baseRegen = (f.style.stamRegen || 26) * (hStage === 2 ? 1.40 : (hStage === 1 ? 1.20 : 1.0));
+          const baseRegen = (f.style.stamRegen || 26) * (hStage === 2 ? 1.30 : (hStage === 1 ? 1.20 : 1.0));
           const regen = (f.isBlocking || f.blockRaiseTimer > 0) ? baseRegen * 0.45 : baseRegen;
           f.stamina = Math.min(100, f.stamina + regen * dt);
         }
@@ -1189,6 +1254,7 @@
               f.isReleasingCharge = false;
               f.stateDuration = f.attackType === 'heavy' ? 0.28 : 0.09;
               f.stateTimer = 0;
+              if (f.exhaustPending) forceExhaust(f);
             }
           } else if (f.state === 'recovery') {
             f.zPunch = Math.max(0, 1 - prog);

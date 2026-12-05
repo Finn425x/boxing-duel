@@ -203,8 +203,11 @@
           this.noise(heavy ? 0.22 : 0.09, 0.12 * v, 'bandpass', heavy ? 500 : 1400, heavy ? 1800 : 3200, 1.2);
           switch (sid) {
             case 'hitman':
-              this.tone(2400, 900, 0.07, 'sawtooth', 0.05 * v);
-              this.tone(3200, 1200, 0.05, 'square', 0.03 * v, 0.01);
+              // 死神鐮刀劃破空氣：高頻鋸齒波掃頻 + 清脆金屬刀鋒鳴響
+              this.tone(3400, 700, heavy ? 0.16 : 0.09, 'sawtooth', 0.06 * v);
+              this.noise(heavy ? 0.16 : 0.08, 0.07 * v, 'highpass', 4500, 7500, 0.9);
+              this.tone(4200, 3900, 0.18, 'sine', 0.03 * v, 0.03);
+              this.tone(6300, 5900, 0.12, 'sine', 0.015 * v, 0.035);
               break;
             case 'slugger':
               this.tone(95, 48, heavy ? 0.3 : 0.12, 'sawtooth', 0.12 * v + charge * 0.12);
@@ -239,11 +242,14 @@
           const heavy = kind === 'heavy';
           const p = (heavy ? 1.1 : 0.7) * power;
           this.thud(p);
-          this.crack(p * 0.8);
+          if (sid !== 'hawk') this.crack(p * 0.8);
           switch (sid) {
             case 'hitman':
-              this.tone(1800, 400, 0.12, 'sawtooth', 0.07 * p);
-              this.noise(0.1, 0.08 * p, 'highpass', 5000, 3000);
+              // 鐮刃入肉：鋸齒下滑 + 金屬刀鋒餘鳴
+              this.tone(2600, 350, 0.14, 'sawtooth', 0.08 * p);
+              this.noise(0.1, 0.09 * p, 'highpass', 5000, 3000);
+              this.tone(3900, 3700, 0.22, 'sine', 0.04 * p, 0.02);
+              this.tone(5900, 5600, 0.15, 'sine', 0.02 * p, 0.025);
               break;
             case 'slugger':
               if (heavy) this.tone(80, 28, 0.4, 'sine', 0.32 * p);
@@ -253,7 +259,12 @@
               this.tone(2637, 2637, 0.18, 'sine', 0.04 * p, 0.01);
               break;
             case 'hawk':
-              this.noise(0.12, 0.1 * p, 'highpass', 4500, 2000, 0.8);
+              // 打沙包：皮革拍擊 + 填充物吸震的沉悶低頻重擊
+              this.tone(95, 38, 0.26, 'sine', 0.34 * p);
+              this.tone(60, 32, 0.32, 'sine', 0.22 * p, 0.02);
+              this.noise(0.09, 0.2 * p, 'lowpass', 1100, 260, 0.9);
+              this.noise(0.05, 0.1 * p, 'bandpass', 1800, 900, 1.2);
+              this.noise(0.22, 0.1 * p, 'lowpass', 420, 120, 0.7, 0.03);
               break;
             case 'ghost':
               this.tone(1320, 880, 0.3, 'sine', 0.07 * p);
@@ -326,12 +337,26 @@
           this.thud(0.9);
         },
 
+        /* ---- Counter 命中：原始 Counter 音效 ---- */
+        counterHit(sid) {
+          this.counter();
+        },
+
         /* ---- skills / ultimates ---- */
         skill(sid) {
           switch (sid) {
             case 'hitman':
-              this.tone(1200, 3000, 0.12, 'sawtooth', 0.07);
-              this.noise(0.12, 0.1, 'highpass', 4000, 6000);
+              // 靈魂收割共鳴：低沉泛音顫鳴 + 三道疾風鐮刃破空
+              this.tone(78, 70, 0.7, 'sine', 0.16);
+              this.tone(156, 140, 0.65, 'triangle', 0.07);
+              this.tone(234, 210, 0.6, 'sine', 0.04);
+              for (let i = 0; i < 6; i++) this.tone(110 + (i % 2) * 6, 104 + (i % 2) * 6, 0.1, 'sine', 0.05, i * 0.1);
+              for (let i = 0; i < 3; i++) {
+                const t = 0.08 + i * 0.12;
+                this.tone(3200 - i * 300, 600, 0.09, 'sawtooth', 0.06, t);
+                this.noise(0.09, 0.09, 'highpass', 4000, 7000, 0.9, t);
+                this.tone(4400, 4100, 0.14, 'sine', 0.025, t + 0.02);
+              }
               break;
             case 'slugger':
               this.tone(60, 200, 0.3, 'sawtooth', 0.14);
@@ -371,10 +396,24 @@
           this.tone(80, 1200, 0.65, 'sawtooth', 0.1);
           this.noise(0.65, 0.12, 'bandpass', 200, 5000, 1.2);
           const motifs = {
-            hitman: [523, 622, 784], slugger: [110, 98, 82], counter: [784, 988, 1175],
+            hitman: [], slugger: [110, 98, 82], counter: [784, 988, 1175],
             hawk: [659, 880, 1319], ghost: [440, 523, 659], chronos: [392, 392, 392],
             ironfist: [147, 196, 147], handslow: [880, 1047, 1319], wolf: [330, 392, 494]
           };
+          if (sid === 'hitman') {
+            // 冥界喪鐘：低沉鐘聲（基音 + 不和諧泛音）+ 密集電弧鐮嘯
+            [[98, 0.0], [98, 0.55]].forEach(([f, t]) => {
+              this.tone(f, f * 0.98, 0.9, 'sine', 0.2, t);
+              this.tone(f * 2.76, f * 2.7, 0.6, 'sine', 0.07, t);
+              this.tone(f * 5.4, f * 5.3, 0.35, 'sine', 0.035, t);
+            });
+            for (let i = 0; i < 9; i++) {
+              const t = 0.25 + i * 0.12;
+              this.tone(3800 - (i % 3) * 400, 900, 0.08, 'sawtooth', 0.045, t);
+              this.noise(0.06, 0.07, 'highpass', 5000, 8000, 1, t);
+              if (i % 2 === 0) this.tone(1500 + i * 120, 400, 0.05, 'square', 0.025, t + 0.02);
+            }
+          }
           (motifs[sid] || [440, 550, 660]).forEach((f, i) => this.tone(f, f, 0.22, 'triangle', 0.08, 0.15 + i * 0.14));
         },
         ultHit(sid) {
@@ -383,7 +422,19 @@
           this.noise(0.7, 0.28, 'lowpass', 3000, 150, 0.7);
           this.noise(0.25, 0.2, 'highpass', 4000, 1500);
           switch (sid) {
-            case 'hitman': this.tone(2600, 300, 0.4, 'sawtooth', 0.1); break;
+            case 'hitman':
+              // 巨鐮斷頭台斬擊：高頻刃鳴 → 深沉重低音 → 幽魂迴響
+              this.tone(3200, 250, 0.35, 'sawtooth', 0.11);
+              this.noise(0.3, 0.14, 'highpass', 6000, 2500, 0.9);
+              this.tone(52, 24, 1.3, 'sine', 0.45, 0.04);
+              this.tone(104, 40, 0.7, 'triangle', 0.18, 0.04);
+              this.noise(0.9, 0.2, 'lowpass', 900, 90, 0.7, 0.05);
+              [0.35, 0.65, 0.95].forEach((t, i) => {
+                const g = 0.08 / (i + 1);
+                this.tone(440 - i * 60, 330 - i * 50, 0.5, 'sine', g, t);
+                this.tone(466 - i * 60, 350 - i * 50, 0.5, 'sine', g * 0.8, t + 0.01);
+              });
+              break;
             case 'slugger': this.tone(55, 22, 1.0, 'sine', 0.35); break;
             case 'counter': this.tone(2093, 2093, 0.5, 'sine', 0.1); break;
             case 'hawk': this.tone(1000, 3000, 0.4, 'sawtooth', 0.08); break;
@@ -419,10 +470,10 @@
         },
         click() { this.tone(900, 1400, 0.05, 'triangle', 0.08); },
 
-        /* ---- charged heavy (Slugger) hum ---- */
-        chargeStart() {
+        /* ---- charged heavy (Slugger) hum（原始版本） ---- */
+        startCharge() {
           if (!this.ctx || this.muted) return;
-          this.chargeStop();
+          this.stopCharge();
           try {
             const t0 = this.ctx.currentTime;
             const osc = this.ctx.createOscillator();
@@ -441,7 +492,7 @@
             this.chargeNode = { osc, g };
           } catch (_) {}
         },
-        chargeStop() {
+        stopCharge() {
           if (!this.chargeNode) return;
           try {
             const t = this.ctx.currentTime;
@@ -453,6 +504,8 @@
           } catch (_) {}
           this.chargeNode = null;
         },
+        chargeStart() { this.startCharge(); },
+        chargeStop() { this.stopCharge(); },
 
         /* ---- crowd ---- */
         cheer(level = 0.5) {
